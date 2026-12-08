@@ -129,7 +129,10 @@ show_relation() {
 do you want to continue.  [y/n] "
     local yn
     while true; do
-      read yn
+      if ! read -r yn; then
+        logandprint "[ERROR]: Cannot read confirmation input (stdin closed or EOF), stop check."
+        exit 1
+      fi
       if [ "$yn" = "n" ]; then
         echo "stop check!"
         exit 1

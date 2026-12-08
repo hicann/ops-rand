@@ -432,7 +432,11 @@ clean_before_reinstall() {
           logandprint "[INFO]: ops_rand package has been installed at $(get_installed_info "${KEY_INSTALLED_PATH}"), version $(get_installed_info "${KEY_INSTALLED_VERSION}"), this package version is ${RUN_PKG_VERSION}, do you want to continue? [y/n]"
       fi
       while true; do
-          read yn
+          if ! read -r yn; then
+              logandprint "[ERROR]: Cannot read confirmation input (stdin closed or EOF), exit installation."
+              exitlog
+              exit 1
+          fi
           if [ "$yn" = "n" ]; then
               logandprint "[INFO]: Exit installation."
               exitlog
