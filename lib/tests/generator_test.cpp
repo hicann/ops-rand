@@ -172,7 +172,8 @@ void test_generate_uniform_null(aclrtStream stream, OpsRandTest::TestStats& stat
 
     // Null generator pointer
     aclrandStatus_t status = aclrandGenerateUniform(nullptr, output, 10);
-    TEST_ASSERT(stats, status != ACLRAND_STATUS_SUCCESS, "aclrandGenerateUniform with null generator ptr should fail");
+    TEST_ASSERT(stats, status == ACLRAND_STATUS_NOT_INITIALIZED,
+                "null generator should return NOT_INITIALIZED");
 
     // Null output
     status = aclrandGenerateUniform(generator, nullptr, 10);  // 10为要生成的随机数个数

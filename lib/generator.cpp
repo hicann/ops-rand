@@ -123,7 +123,10 @@ aclrandStatus_t aclrandDestroyGenerator(aclrandGenerator_t generator) {
 }
 
 aclrandStatus_t aclrandGenerateUniform(aclrandGenerator_t generator, float *output, size_t n) {
-    if (generator == nullptr || output == nullptr || n == 0) {
+    if (generator == nullptr) {
+        return ACLRAND_STATUS_NOT_INITIALIZED;
+    }
+    if (output == nullptr || n == 0) {
         return ACLRAND_STATUS_INTERNAL_ERROR;
     }
 
