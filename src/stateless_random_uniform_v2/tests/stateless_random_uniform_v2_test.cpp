@@ -107,6 +107,24 @@ void test_invalid_size(aclrtStream stream, OpsRandTest::TestStats& stats)
     TEST_CASE_PASS(stats, "test_invalid_size");
 }
 
+// 测试未实现的算法：非 ALG_PHILOX 应在启动 kernel 前返回错误，而不是静默走 Philox
+void test_unsupported_alg(aclrtStream stream, OpsRandTest::TestStats& stats)
+{
+    TEST_CASE_BEGIN("test_unsupported_alg");
+
+    uint64_t seed = 12345;
+    uint64_t offset = 0;
+    int32_t alg = 2;  // 未实现，仅 ALG_PHILOX(1) 受支持
+    float output[10];
+
+    aclError result = _aclrandStatelessRandomUniformV2(seed, offset, alg, output, 10, ACL_FLOAT, stream);
+
+    TEST_ASSERT(stats, result == ACL_ERROR_INVALID_PARAM,
+                "unsupported alg should return ACL_ERROR_INVALID_PARAM");
+
+    TEST_CASE_PASS(stats, "test_unsupported_alg");
+}
+
 // 测试超过最大元素数上限（防止设备内存过量分配，不做真实分配）
 void test_exceed_max_size(aclrtStream stream, OpsRandTest::TestStats& stats)
 {
@@ -305,6 +323,7 @@ void run_all_tests(aclrtStream stream, OpsRandTest::TestStats& stats)
     test_basic_random(stream, stats);
     test_null_pointer(stream, stats);
     test_invalid_size(stream, stats);
+    test_unsupported_alg(stream, stats);
     test_exceed_max_size(stream, stats);
     test_prefix_consistency(stream, stats);
     test_large_unaligned_size(stream, stats);

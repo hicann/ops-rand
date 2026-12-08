@@ -25,7 +25,7 @@
 **参数**：
 - seed：随机种子（uint64_t）
 - offset：偏移量（uint64_t）
-- alg：算法类型（int32_t，当前仅支持0表示Philox算法）
+- alg：算法类型（int32_t，当前仅支持1表示Philox算法；其他取值返回 ACL_ERROR_INVALID_PARAM）
 - output：输出缓冲区指针（void*）
 - n：生成数量（uint64_t）
 - dtype：数据类型（aclDataType，ACL_FLOAT(0)=FP32、ACL_FLOAT16(1)=FP16、ACL_BF16(27)=BF16）

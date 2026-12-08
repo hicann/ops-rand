@@ -21,6 +21,17 @@
 #include "acl/acl.h"
 
 #ifdef __cplusplus
+/**
+ * @brief Algorithm identifiers accepted by _aclrandStatelessRandomUniformV2
+ *
+ * Only Philox (ALG_PHILOX = 1) is implemented. Other alg values are rejected
+ * with ACL_ERROR_INVALID_PARAM before the kernel launches instead of silently
+ * falling back to the Philox sequence, keeping the internal API consistent
+ * with aclrandGenerateUniform() returning ACLRAND_STATUS_TYPE_ERROR for
+ * unimplemented rng_type values.
+ */
+constexpr int32_t ALG_PHILOX = 1;
+
 extern "C" {
 #endif
 
@@ -33,7 +44,8 @@ extern "C" {
  *
  * @param seed    Random seed for Philox RNG
  * @param offset  Starting offset in random sequence
- * @param alg     Algorithm identifier (reserved for future use)
+ * @param alg     Algorithm identifier; only ALG_PHILOX is supported,
+ *                other values return ACL_ERROR_INVALID_PARAM
  * @param output  Output array pointer (host memory)
  * @param n       Number of random numbers to generate
  * @param dtype   Data type of output (ACL_FLOAT, ACL_FLOAT16, or ACL_BF16)

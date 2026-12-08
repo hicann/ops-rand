@@ -133,9 +133,7 @@ aclrandStatus_t aclrandGenerateUniform(aclrandGenerator_t generator, float *outp
     opsrand::Generator *g = reinterpret_cast<opsrand::Generator*>(generator);
 
     aclError ret;
-    // 当前算子只实现 Philox 算法，alg 参数预留未使用
-    constexpr int32_t ALG_PHILOX = 1;
-
+    // 当前算子只实现 Philox 算法，ALG_PHILOX 定义于 internal/ops_impl.h
     switch (g->rng_type) {
         case ACLRAND_RNG_PSEUDO_DEFAULT:
         case ACLRAND_RNG_PSEUDO_PHILOX4_32_10:

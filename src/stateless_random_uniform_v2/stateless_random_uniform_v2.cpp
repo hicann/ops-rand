@@ -22,6 +22,7 @@
 #include "tiling/platform/platform_ascendc.h"
 
 #include "../common/utils.h"
+#include "internal/ops_impl.h"
 
 using namespace StatelessRandom;
 
@@ -193,6 +194,12 @@ extern "C" aclError _aclrandStatelessRandomUniformV2(
     // 1. Parameter validation
     if (output == nullptr || n == 0) {
         return ACL_ERROR;
+    }
+
+    // Only Philox is implemented: reject unimplemented alg before launching the
+    // kernel instead of silently producing a Philox sequence
+    if (alg != ALG_PHILOX) {
+        return ACL_ERROR_INVALID_PARAM;
     }
 
     // 2. Validate dtype and output size
