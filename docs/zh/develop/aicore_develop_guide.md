@@ -124,15 +124,19 @@ constexpr uint32_t CORE_ALIGN_SIZE = 512;  // 核对齐大小
 constexpr uint32_t MIN_TILING_SIZE = 256;  // 最小切分大小
 constexpr uint32_t BLOCK_SIZE_BYTES = 32;  // 块大小（字节）
 
-auto outputDtypeSize = sizeof(float);
-auto outputSize = n * outputDtypeSize;
+// n、blockTilingSize 和 tailBlockTilingSize 的单位均为元素。
+constexpr uint32_t outputDtypeSize = sizeof(float);
 auto coreAlignFactor = CORE_ALIGN_SIZE / outputDtypeSize;
-auto blockFactor = CeilDiv(outputSize, coreNum);
+auto blockFactor = CeilDiv(n, coreNum);
 auto blockAlignFactor = CeilDiv(blockFactor, coreAlignFactor) * coreAlignFactor;
 
-tilingData->blockTilingSize = std::max(blockAlignFactor, MIN_TILING_SIZE);
-tilingData->blockNum = CeilDiv(outputSize, tilingData->blockTilingSize);
-tilingData->tailBlockTilingSize = outputSize - tilingData->blockTilingSize * (tilingData->blockNum - 1);
+if (blockAlignFactor > UINT32_MAX) {
+    return ACL_ERROR_INVALID_PARAM;
+}
+tilingData->blockTilingSize = std::max(static_cast<uint32_t>(blockAlignFactor), MIN_TILING_SIZE);
+tilingData->blockNum = CeilDiv(n, tilingData->blockTilingSize);
+uint64_t processedSize = static_cast<uint64_t>(tilingData->blockTilingSize) * (tilingData->blockNum - 1);
+tilingData->tailBlockTilingSize = static_cast<uint32_t>(n - processedSize);
 
 // 计算UB切分参数
 uint64_t ubSize = 0;
