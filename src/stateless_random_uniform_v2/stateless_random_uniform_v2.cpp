@@ -109,7 +109,8 @@ aclError GetOutputSizeInfo(uint64_t n, aclDataType dtype, uint32_t& dtypeSize, u
  * @param platform AscendC platform instance
  * @param tilingData Output: calculated tiling parameters
  * @return ACL_SUCCESS on success, ACL_ERROR_INVALID_PARAM if the output size
- *         exceeds the addressing range of uint32 tiling fields
+ *         exceeds the addressing range of uint32 tiling fields or UB cannot
+ *         accommodate a non-zero tiling block
  */
 aclError CalcTilingData(
     uint64_t numOfOutput, uint32_t dtypeSize, platform_ascendc::PlatformAscendC* platform,
@@ -137,6 +138,9 @@ aclError CalcTilingData(
     auto quarterUbSize = ubSize / UB_DIVISOR;
     auto alignFactor = BLOCK_SIZE_BYTES / dtypeSize;
     tilingData.ubTilingSize = CeilDiv(quarterUbSize / dtypeSize, alignFactor) * alignFactor;
+    if (tilingData.ubTilingSize == 0) {
+        return ACL_ERROR_INVALID_PARAM;
+    }
     return ACL_SUCCESS;
 }
 
