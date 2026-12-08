@@ -29,7 +29,7 @@ def load_json_file(json_file: str):
 def save_json_file(output_file: str, content):
     """保存json文件。"""
     output_dir = os.path.dirname(output_file)
-    if not os.path.exists(output_dir):
+    if output_dir:
         os.makedirs(output_dir, exist_ok=True)
 
     with open(output_file, 'w', encoding='utf-8') as file:
