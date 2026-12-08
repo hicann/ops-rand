@@ -28,7 +28,7 @@
 - alg：算法类型（int32_t，当前仅支持0表示Philox算法）
 - output：输出缓冲区指针（void*）
 - n：生成数量（uint64_t）
-- dtype：数据类型（int32_t，0=FP32, 1=FP16, 2=BF16）
+- dtype：数据类型（aclDataType，ACL_FLOAT(0)=FP32、ACL_FLOAT16(1)=FP16、ACL_BF16(27)=BF16）
 
 **输出**：
 - output：填充了随机数的张量，值范围固定为 [0, 1)
