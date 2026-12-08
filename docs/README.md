@@ -14,8 +14,8 @@
 │   ├── ...
 ├── develop                            # 算子开发文档目录(包括AI Core和AI CPU算子开发指南等)
 │   ├── aicore_develop_guide.md
-│   ├── ...
-├── figures                            # 图片目录
+│   └── ...
+├── implementation.md                 # API 实现状态（各阶段已实现接口清单）
 ├── invocation                         # 算子调用文档目录（包括aclnn调用、图模式调用等）
 │   ├── quick_op_invocation.md
 │   ├── ...
@@ -32,6 +32,7 @@
 | [算子列表](zh/op_list.md)                          | 介绍项目包含的所有算子清单。                                 |
 | [环境部署](zh/context/quick_install.md)            | 介绍项目的基础环境搭建，包括软件包和第三方依赖的获取和安装。 |
 | [算子开发指南](zh/develop/aicore_develop_guide.md) | 介绍算子具体开发流程，包括算子原型定义、Tiling实现、Kernel实现等。 |
+| [API 实现状态](zh/implementation.md)                | 介绍当前版本已实现的 aclrand 接口清单与后续阶段的规划。      |
 | [算子调试调优](zh/debug/op_debug_prof.md)          | 介绍常见的算子调试、调优方法。                               |
 
 ## 附录
