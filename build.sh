@@ -157,10 +157,13 @@ run_tests() {
 
     cd "$SCRIPT_DIR"
 
-    if [ $test_result -ge 124 ]; then
+    if [ "$test_result" -eq 124 ]; then
         log_error "Test timeout (${TEST_TIMEOUT}s exceeded)"
         exit 1
-    elif [ $test_result -ne 0 ]; then
+    elif [ "$test_result" -eq 137 ]; then
+        log_error "Test killed by SIGKILL (exit code: 137)"
+        exit 1
+    elif [ "$test_result" -ne 0 ]; then
         log_error "Some tests failed (exit code: $test_result)"
         exit 1
     else
@@ -253,7 +256,25 @@ parse_arguments() {
     while [[ $# -gt 0 ]]; do
         case $1 in
             --ops=*)
-                BUILD_OPERATORS="${1#*=}"
+                local raw_ops="${1#*=}"
+                if [[ -z "${raw_ops}" ]]; then
+                    log_error "--ops requires a non-empty operator list; use --ops=all to build all operators"
+                    exit 1
+                fi
+                local -a ops_items=()
+                local op_item
+                IFS=',' read -r -a ops_items <<< "${raw_ops}"
+                if [[ "${raw_ops}" == *, || ${#ops_items[@]} -eq 0 ]]; then
+                    log_error "--ops contains empty operator entry: '${raw_ops}'"
+                    exit 1
+                fi
+                for op_item in "${ops_items[@]}"; do
+                    if [[ -z "${op_item//[[:space:]]/}" ]]; then
+                        log_error "--ops contains empty operator entry: '${raw_ops}'"
+                        exit 1
+                    fi
+                done
+                BUILD_OPERATORS="${raw_ops}"
                 shift
                 ;;
             --run)
@@ -267,6 +288,11 @@ parse_arguments() {
             --soc=*)
                 # 提取 SoC 型号并标准化（支持小写输入）
                 SOC_INPUT="${1#*=}"
+                if [[ -z "${SOC_INPUT}" ]]; then
+                    log_error "--soc requires a non-empty SoC version"
+                    show_supported_socs
+                    exit 1
+                fi
                 SOC_VERSION=$(normalize_soc_name "${SOC_INPUT}")
                 shift
                 ;;
@@ -289,8 +315,8 @@ parse_arguments() {
                     THREAD_NUM="${1#-j}"
                     shift
                 fi
-                if [[ ! "$THREAD_NUM" =~ ^[0-9]+$ ]]; then
-                    log_error "non-integer argument:$THREAD_NUM"
+                if [[ ! "$THREAD_NUM" =~ ^[1-9][0-9]*$ ]]; then
+                    log_error "-j requires a positive integer: $THREAD_NUM"
                     exit 1
                 fi
                 ;;
@@ -309,6 +335,10 @@ parse_arguments() {
             --test-timeout=*)
                 # 提取测试超时时间
                 TEST_TIMEOUT="${1#*=}"
+                if [[ ! "$TEST_TIMEOUT" =~ ^[1-9][0-9]*$ ]]; then
+                    log_error "--test-timeout requires a positive integer: $TEST_TIMEOUT"
+                    exit 1
+                fi
                 shift
                 ;;
             --make_clean)
