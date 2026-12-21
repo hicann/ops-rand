@@ -248,12 +248,12 @@ aclError opsrand::GenerateUniformWithCounter(
     //    with the kernel and read uninitialized device memory
     if (stream != nullptr) {
         if (aclrtSynchronizeStream(stream) != ACL_SUCCESS) {
-            aclrtFree(devOut);
+            // Do not free devOut when sync fails: the launched kernel may still write to it (avoid device UAF).
             return ACL_ERROR;
         }
     } else {
         if (aclrtSynchronizeDevice() != ACL_SUCCESS) {
-            aclrtFree(devOut);
+            // Do not free devOut when sync fails: the launched kernel may still write to it (avoid device UAF).
             return ACL_ERROR;
         }
     }
