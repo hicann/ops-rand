@@ -156,6 +156,7 @@ sudo ./cann-950-ops-rand_${package_version}_linux-${arch}.run --upgrade
 1. [算子调用](docs/zh/invocation/quick_op_invocation.md)：编译部署并调用算子的指南，提供了多种编译算子包以及运行算子的方法（包括执行算子样例和UT）等。
 2. [算子开发](docs/zh/develop/aicore_develop_guide.md)：基于本项目工程开发新算子的指南，提供了创建算子工程、实现Tiling和Kernel核心交付件等指导。
 3. [算子调试调优](docs/zh/debug/op_debug_prof.md)：提供了常见的算子调试和调优方法，如DumpTensor、msProf、Simulator等。
+4. [ACLRand 接口索引](docs/zh/implementation.md)，介绍已实现的接口、功能及调用示例。
 
 ## 💬相关信息
 

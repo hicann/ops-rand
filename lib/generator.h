@@ -29,7 +29,10 @@ struct Generator {
     int rng_type;
     uint64_t offsetLow;
     uint64_t offsetHigh;
+    // XORWOW keeps its initial offset in offsetLow and counts generated elements separately.
+    uint64_t xorwowConsumed;
     aclrtStream stream_id;
+    bool host;
 };
 
 } // namespace opsrand

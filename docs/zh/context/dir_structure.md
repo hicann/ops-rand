@@ -12,6 +12,7 @@
 ├── docs                                                # 项目相关文档目录
 │   ├── README.md                                       # 文档目录索引
 │   └── zh                                              # 中文文档目录
+│       ├── api                                         # ACLRand 接口参考，每个接口对应一篇文档
 │       ├── op_list.md                                  # 算子列表
 │       ├── context                                     # 公共文档目录
 │       ├── invocation                                  # 算子调用文档目录
@@ -22,14 +23,17 @@
 ├── lib                                                 # Generator API 实现目录
 │   ├── generator.cpp                                   # Generator API 实现
 │   ├── generator.h                                     # Generator 内部头文件
+│   ├── xorwow.cpp                                      # XORWOW 状态初始化和主机端随机数生成
 │   └── tests                                           # API 测试用例目录
 ├── scripts                                             # 脚本目录，包含自定义算子、Kernel构建相关配置文件
 │   └── ...
 ├── src                                                 # 源码目录
 │   ├── CMakeLists.txt                                  # 算子编译入口
 │   ├── common                                          # 算子公共代码
+│   │   ├── xorwow_uniform.cpp                          # XORWOW 均匀分布随机数生成的设备端实现
 │   │   └── ...
 │   ├── internal                                        # 内部实现头文件
+│   │   ├── xorwow.h                                    # 主机端和设备端共用的 XORWOW 状态与计算函数
 │   │   └── ops_impl.h                                  # 算子声明头文件
 │   └── stateless_random_uniform_v2                    # 无状态均匀分布随机数算子
 │       └── ...
@@ -71,6 +75,7 @@
 | `docs/` | 项目文档目录 |
 | `docs/zh/` | 中文文档目录 |
 | `docs/zh/context/` | 公共文档，如环境部署、目录介绍等 |
+| `docs/zh/api/` | 接口说明和调用示例，见 [ACLRand 接口索引](../implementation.md) |
 | `docs/zh/invocation/` | 算子调用相关文档 |
 | `docs/zh/develop/` | 算子开发相关文档 |
 | `docs/zh/debug/` | 调试调优相关文档 |

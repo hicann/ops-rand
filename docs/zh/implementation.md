@@ -2,7 +2,7 @@
 
 ## 版本信息
 - **当前版本**: v1.0.0
-- **更新日期**: 2026-03-21
+- **更新日期**: 2026-12-25
 - **开发阶段**: Phase 1 - Generator & Uniform
 
 ---
@@ -10,11 +10,13 @@
 ## ✅ 已实现接口 (Phase 1)
 
 ### 版本管理
-- `aclrandGetVersion` - 获取库版本号
+- [aclrandGetVersion](api/get_version.md) - 一次查询编码后的 API 版本号
+- [aclrandGetProperty](api/get_property.md) - 按属性查询主版本号、次版本号或补丁号
 
 ### 生成器管理
-- `aclrandCreateGenerator` - 创建随机数生成器
-- `aclrandDestroyGenerator` - 销毁生成器
+- [aclrandCreateGenerator](api/create_generator.md) - 创建设备端随机数生成器
+- [aclrandCreateGeneratorHost](api/create_generator_host.md) - 创建主机端随机数生成器
+- [aclrandDestroyGenerator](api/destroy_generator.md) - 销毁随机数生成器
 
 ### 生成器配置
 - `aclrandSetGeneratorSeed` - 设置生成器种子
@@ -31,7 +33,7 @@
 - **stateless_random_uniform_v2** (无状态均匀分布) - `src/stateless_random_uniform_v2/`
 
 ### 支持范围
-- **生成器类型**: `ACLRAND_RNG_PSEUDO_DEFAULT`, `ACLRAND_RNG_PSEUDO_PHILOX4_32_10`
+- **生成器类型**: `ACLRAND_RNG_PSEUDO_DEFAULT`（XORWOW）、`ACLRAND_RNG_PSEUDO_XORWOW`、`ACLRAND_RNG_PSEUDO_PHILOX4_32_10`
 - **数据类型**: FP32 (`float`)
 - **芯片**: Ascend 950
 
@@ -69,7 +71,6 @@
 - `aclrandGetDirectionVectors64` - 获取 Sobol 方向向量 (64位)
 
 **新增生成器类型**：
-- `ACLRAND_RNG_PSEUDO_XORWOW`
 - `ACLRAND_RNG_PSEUDO_MRG32K3A`
 - `ACLRAND_RNG_PSEUDO_MTGP32`
 - `ACLRAND_RNG_PSEUDO_LFSR113`
@@ -80,7 +81,6 @@
 ### Phase 4 - 高级特性
 
 **可选功能**：
-- `aclrandCreateGeneratorHost` - Host 端生成器
 - `ops_rand_state_philox4x32_10` - Device API 状态结构
 - `ops_rand_init` - Device API 初始化
 - `ops_rand_uniform` - Device API 均匀分布
@@ -109,8 +109,8 @@
 
 | 类别 | 已实现 | 待实现 | 总计 |
 |------|--------|--------|------|
-| API 接口 | 7 | 22 | 29 |
-| 生成器类型 | 2 | 9 | 11 |
+| API 接口 | 9 | 21 | 30 |
+| 生成器类型 | 3 | 8 | 11 |
 | 分布类型 | 1 | 7 | 8 |
 | 数据类型 | 1 | 4 | 5 |
 | 算子 | 1 | - | - |
@@ -124,6 +124,7 @@
 ### Phase 1: Generator & Uniform ✅ (已完成)
 - [x] 基础架构搭建
 - [x] 生成器管理接口
+- [x] XORWOW 默认伪随机生成器
 - [x] Philox 生成器实现
 - [x] Uniform 分布生成 (FP32)
 - [x] stateless_random_uniform_v2 算子
@@ -139,12 +140,11 @@
 ### Phase 3: 引擎扩展
 - [ ] 泊松分布
 - [ ] 离散分布
-- [ ] XORWOW 生成器
 - [ ] Sobol 准随机生成器
 - [ ] MRG32K3A 生成器
 
 ### Phase 4: 高级特性
-- [ ] Host 端生成器
+- [x] 主机端随机数生成器（XORWOW 和 Philox，支持 FP32 均匀分布）
 - [ ] Device API (AscendC 内部调用)
 - [ ] 性能优化
 - [ ] 多流并行支持
@@ -155,7 +155,7 @@
 
 1. **数据类型**: 仅支持 FP32
 2. **分布类型**: 仅支持 Uniform (均匀分布)
-3. **生成器**: 仅支持 Philox4x32_10
+3. **生成器**: 支持 XORWOW 和 Philox4x32_10。无状态算子 `stateless_random_uniform_v2` 仍仅支持 Philox
 4. **算子**: 仅实现 stateless_random_uniform_v2
 5. **不支持**: 正态分布、泊松分布、离散分布、准随机序列
 
@@ -164,7 +164,7 @@
 ## 🔧 设计参考
 
 - **API 设计**: 参考 rocrand/cuRAND
-- **生成器算法**: Philox4x32_10 (计数器模式)
+- **生成器算法**: XORWOW（默认）、Philox4x32_10（计数器模式）
 - **测试框架**: 自研轻量级测试框架
 
 ---

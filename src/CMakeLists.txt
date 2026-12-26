@@ -52,6 +52,9 @@ target_link_directories(${OPS_RAND} PRIVATE
 target_link_libraries(${OPS_RAND} PRIVATE
     tiling_api
     ascendc_runtime
+    # Resolve ACL symbols even when callers only load the ops-rand shared library.
+    ascendcl
+    acl_rt
 )
 
 ##############################################################################
@@ -68,8 +71,13 @@ message(STATUS "==========================================")
 if(EXISTS ${CMAKE_SOURCE_DIR}/lib/generator.cpp)
     target_sources(${OPS_RAND} PRIVATE
         ${CMAKE_SOURCE_DIR}/lib/generator.cpp
+        ${CMAKE_SOURCE_DIR}/lib/xorwow.cpp
     )
-    message(STATUS "Collected lib sources: ${CMAKE_SOURCE_DIR}/lib/generator.cpp")
+
+    # XORWOW 是生成器必需的设备端实现，始终随生成器编译，不参与 --ops 筛选。
+    set(GENERATOR_KERNEL_SOURCE common/xorwow_uniform.cpp)
+    target_sources(${OPS_RAND} PRIVATE ${GENERATOR_KERNEL_SOURCE})
+    message(STATUS "Collected generator sources: lib/generator.cpp, lib/xorwow.cpp, ${GENERATOR_KERNEL_SOURCE}")
 endif()
 
 foreach(OP ${BUILD_OPERATORS})
@@ -86,8 +94,7 @@ if (NOT LIB_TARGET_SOURCE OR LIB_TARGET_SOURCE STREQUAL "")
     message(FATAL_ERROR "No sources added to cann_ops_rand target")
 endif()
 
-# 仅对 register_operator() 注册的 kernel 源文件标记 ASC 语言（由 ccec 编译，
-# 使用 --npu-arch 等选项）；lib/ 下的 host 侧普通 C++ 保持默认 CXX。
+# 注册算子和生成器的设备端源码使用 ASC 编译，lib/ 下的 Host 源码保持 CXX。
 # 注意：必须在目标所在目录作用域设置源文件属性，子目录中设置不可见。
 get_property(OPS_RAND_KERNEL_SOURCES GLOBAL PROPERTY OPS_RAND_KERNEL_SOURCES)
 if(NOT OPS_RAND_KERNEL_SOURCES)
@@ -95,6 +102,7 @@ if(NOT OPS_RAND_KERNEL_SOURCES)
 endif()
 set_source_files_properties(
     ${OPS_RAND_KERNEL_SOURCES}
+    ${GENERATOR_KERNEL_SOURCE}
     PROPERTIES LANGUAGE ASC
 )
 

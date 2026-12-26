@@ -10,12 +10,13 @@
 
 #include "generator.h"
 
+#include <array>
 #include <new>
 
 #include "cann_ops_rand.h"
 #include "internal/ops_impl.h"
+#include "internal/xorwow.h"
 
-extern "C" {
 namespace {
 
 /**
@@ -68,23 +69,104 @@ aclrandStatus_t toAclrandStatus(aclError aclRet) {
     return ACLRAND_STATUS_INTERNAL_ERROR;
 }
 
-aclrandStatus_t aclrandCreateGenerator(aclrandGenerator_t *generator, aclrandRngType_t rng_type) {
+bool isKnownRngType(aclrandRngType_t type)
+{
+    switch (type) {
+        case ACLRAND_RNG_TEST:
+        case ACLRAND_RNG_PSEUDO_DEFAULT:
+        case ACLRAND_RNG_PSEUDO_XORWOW:
+        case ACLRAND_RNG_PSEUDO_MRG32K3A:
+        case ACLRAND_RNG_PSEUDO_MTGP32:
+        case ACLRAND_RNG_PSEUDO_PHILOX4_32_10:
+        case ACLRAND_RNG_PSEUDO_MT19937:
+        case ACLRAND_RNG_QUASI_DEFAULT:
+        case ACLRAND_RNG_QUASI_SOBOL32:
+        case ACLRAND_RNG_QUASI_SCRAMBLED_SOBOL32:
+        case ACLRAND_RNG_QUASI_SOBOL64:
+        case ACLRAND_RNG_QUASI_SCRAMBLED_SOBOL64:
+            return true;
+        default:
+            return false;
+    }
+}
+
+aclrandStatus_t createGenerator(aclrandGenerator_t* generator, aclrandRngType_t type, bool host)
+{
     if (generator == nullptr) {
+        return ACLRAND_STATUS_NOT_INITIALIZED;
+    }
+    if (!isKnownRngType(type)) {
+        return ACLRAND_STATUS_TYPE_ERROR;
+    }
+    auto* g = new (std::nothrow) opsrand::Generator{};
+    if (g == nullptr) {
         return ACLRAND_STATUS_ALLOCATION_FAILED;
     }
-    opsrand::Generator *g = nullptr;
-    try {
-        g = new opsrand::Generator();
-    } catch (const std::bad_alloc &) {
-        return ACLRAND_STATUS_ALLOCATION_FAILED;
-    }
-    g->seed = 0;
-    g->rng_type = static_cast<int>(rng_type);
-    g->offsetLow = 0;
-    g->offsetHigh = 0;
-    g->stream_id = 0;
+    g->rng_type = type == ACLRAND_RNG_PSEUDO_DEFAULT ? ACLRAND_RNG_PSEUDO_XORWOW : type;
+    g->host = host;
     *generator = reinterpret_cast<aclrandGenerator_t>(g);
     return ACLRAND_STATUS_SUCCESS;
+}
+
+void advanceOffset(opsrand::Generator& generator, uint64_t count)
+{
+    generator.offsetLow += count;
+    if (generator.offsetLow < count) {
+        ++generator.offsetHigh;
+    }
+}
+
+// Philox4x32-10: four words per block, interleaved across 2^16 Host sequences.
+std::array<uint32_t, 4> hostPhiloxBlock(const opsrand::Generator& g)
+{
+    constexpr uint64_t multiplier0 = 0xD2511F53ULL;
+    constexpr uint64_t multiplier1 = 0xCD9E8D57ULL;
+    constexpr uint32_t keyStep0 = 0x9E3779B9U;
+    constexpr uint32_t keyStep1 = 0xBB67AE85U;
+    constexpr unsigned blockShift = 2 + 16;
+    const uint64_t block = (g.offsetHigh << (64 - blockShift)) | (g.offsetLow >> blockShift);
+    const uint32_t sequence = (g.offsetLow >> 2) & 0xffffU;
+    std::array<uint32_t, 4> words = {
+        static_cast<uint32_t>(block), static_cast<uint32_t>(block >> 32), sequence, 0U};
+    uint32_t key0 = static_cast<uint32_t>(g.seed);
+    uint32_t key1 = static_cast<uint32_t>(g.seed >> 32);
+    for (int round = 0; round < 10; ++round) {
+        const uint64_t p0 = multiplier0 * words[0];
+        const uint64_t p1 = multiplier1 * words[2];
+        words = {static_cast<uint32_t>(p1 >> 32) ^ words[1] ^ key0, static_cast<uint32_t>(p1),
+                 static_cast<uint32_t>(p0 >> 32) ^ words[3] ^ key1, static_cast<uint32_t>(p0)};
+        key0 += keyStep0;
+        key1 += keyStep1;
+    }
+    return words;
+}
+
+void generateHostUniform(opsrand::Generator& g, float* output, size_t n)
+{
+    constexpr float scale = 1.0f / 4294967296.0f;
+    size_t written = 0;
+    while (written < n) {
+        const auto words = hostPhiloxBlock(g);
+        const size_t start = g.offsetLow % words.size();
+        size_t lane = start;
+        for (; lane < words.size() && written < n; ++lane) {
+            output[written++] = (static_cast<float>(words[lane]) + 0.5f) * scale;
+        }
+        advanceOffset(g, lane - start);
+    }
+}
+
+} // namespace
+
+extern "C" {
+aclrandStatus_t aclrandCreateGenerator(aclrandGenerator_t* generator, aclrandRngType_t rng_type)
+{
+    return createGenerator(generator, rng_type, false);
+}
+
+aclrandStatus_t aclrandCreateGeneratorHost(aclrandGenerator_t* generator, aclrandRngType_t rng_type)
+{
+    return createGenerator(generator, rng_type, true);
 }
 
 aclrandStatus_t aclrandSetGeneratorSeed(aclrandGenerator_t generator, uint64_t seed) {
@@ -103,6 +185,7 @@ aclrandStatus_t aclrandSetGeneratorOffset(aclrandGenerator_t generator, size_t o
     opsrand::Generator *g = reinterpret_cast<opsrand::Generator*>(generator);
     g->offsetLow = offset;
     g->offsetHigh = 0;
+    g->xorwowConsumed = 0;
     return ACLRAND_STATUS_SUCCESS;
 }
 
@@ -135,10 +218,23 @@ aclrandStatus_t aclrandGenerateUniform(aclrandGenerator_t generator, float *outp
     opsrand::Generator *g = reinterpret_cast<opsrand::Generator*>(generator);
 
     aclError ret;
-    // 当前算子只实现 Philox 算法，ALG_PHILOX 定义于 internal/ops_impl.h
     switch (g->rng_type) {
-        case ACLRAND_RNG_PSEUDO_DEFAULT:
+        case ACLRAND_RNG_PSEUDO_XORWOW:
+            ret = opsrand::xorwow::generate(g->seed, g->offsetLow, g->xorwowConsumed, output, n,
+                                            g->host, g->stream_id);
+            if (ret == ACL_SUCCESS) {
+                g->xorwowConsumed += n;
+            }
+            return toAclrandStatus(ret);
         case ACLRAND_RNG_PSEUDO_PHILOX4_32_10:
+            if (g->host) {
+                constexpr size_t maxElements = 1ULL << 30;
+                if (n > maxElements || n > SIZE_MAX / sizeof(float)) {
+                    return ACLRAND_STATUS_OUT_OF_RANGE;
+                }
+                generateHostUniform(*g, output, n);
+                return ACLRAND_STATUS_SUCCESS;
+            }
             ret = opsrand::GenerateUniformWithCounter(
                 g->seed, g->offsetLow, g->offsetHigh, ALG_PHILOX, output, n, ACL_FLOAT, g->stream_id);
             break;
@@ -158,23 +254,41 @@ aclrandStatus_t aclrandGenerateUniform(aclrandGenerator_t generator, float *outp
     if (usageRet != ACL_SUCCESS) {
         return toAclrandStatus(usageRet);
     }
-    const uint64_t previousOffsetLow = g->offsetLow;
-    g->offsetLow += consumed;
-    if (g->offsetLow < previousOffsetLow) {
-        ++g->offsetHigh;
-    }
+    advanceOffset(*g, consumed);
 
     return ACLRAND_STATUS_SUCCESS;
 }
 
-aclrandStatus_t aclrandGetVersion(size_t* version) {
+aclrandStatus_t aclrandGetProperty(aclrandLibraryPropertyType_t type, int* value)
+{
+    int component;
+    switch (type) {
+        case ACLRAND_MAJOR_VERSION:
+            component = ACLRAND_VERSION_MAJOR;
+            break;
+        case ACLRAND_MINOR_VERSION:
+            component = ACLRAND_VERSION_MINOR;
+            break;
+        case ACLRAND_PATCH_LEVEL:
+            component = ACLRAND_VERSION_PATCH;
+            break;
+        default:
+            return ACLRAND_STATUS_OUT_OF_RANGE;
+    }
+    if (value == nullptr) {
+        return ACLRAND_STATUS_INTERNAL_ERROR;
+    }
+    *value = component;
+    return ACLRAND_STATUS_SUCCESS;
+}
+
+aclrandStatus_t aclrandGetVersion(int* version)
+{
     if (version == nullptr) {
         return ACLRAND_STATUS_INTERNAL_ERROR;
     }
     *version = ACLRAND_VERSION;
     return ACLRAND_STATUS_SUCCESS;
 }
-
-} // namespace
 
 } // extern "C"

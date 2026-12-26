@@ -9,7 +9,8 @@
  */
 
 #pragma once
-#include <cstdint>
+#include <stddef.h>
+#include <stdint.h>
 #include "acl/acl.h"
 
 /**
@@ -19,13 +20,13 @@
  * It is independent from the CANN package version defined in version.cmake
  * (used for release and dependency management).
  *
- * Version encoding: MAJOR * 10000 + MINOR * 100 + PATCH
- * Examples: 1.0.0 -> 10000, 1.2.3 -> 10203
+ * Version encoding: MAJOR * 1000 + MINOR * 100 + PATCH
+ * Examples: 1.0.0 -> 1000, 1.2.3 -> 1203
  */
 #define ACLRAND_VERSION_MAJOR 1
 #define ACLRAND_VERSION_MINOR 0
 #define ACLRAND_VERSION_PATCH 0
-#define ACLRAND_VERSION ((ACLRAND_VERSION_MAJOR * 10000) + (ACLRAND_VERSION_MINOR * 100) + ACLRAND_VERSION_PATCH)
+#define ACLRAND_VERSION ((ACLRAND_VERSION_MAJOR * 1000) + (ACLRAND_VERSION_MINOR * 100) + ACLRAND_VERSION_PATCH)
 
 /* Export macro definition */
 #if defined(_WIN32) || defined(__CYGWIN__)
@@ -78,8 +79,8 @@ typedef enum
  * Defines supported pseudo-random and quasi-random number generator algorithms.
  *
  * Pseudo-random generators (100-199):
- *   - DEFAULT: Default algorithm (currently Philox)
- *   - XORWOW: XORWOW algorithm (pending)
+ *   - DEFAULT: Default pseudo-random algorithm (XORWOW)
+ *   - XORWOW: XORWOW algorithm (implemented)
  *   - MRG32K3A: MRG32K3A algorithm (pending)
  *   - MTGP32: MTGP32 algorithm (pending)
  *   - PHILOX4_32_10: Philox 4x32 algorithm with 10 rounds (implemented)
@@ -93,7 +94,8 @@ typedef enum
  */
 typedef enum
 {
-    ACLRAND_RNG_PSEUDO_DEFAULT = 100,       /**< Default pseudo-random algorithm */
+    ACLRAND_RNG_TEST = 0,                  /**< Test handle only; no generation algorithm */
+    ACLRAND_RNG_PSEUDO_DEFAULT = 100,       /**< Default pseudo-random algorithm (XORWOW) */
     ACLRAND_RNG_PSEUDO_XORWOW = 101,        /**< XORWOW algorithm */
     ACLRAND_RNG_PSEUDO_MRG32K3A = 102,      /**< MRG32K3A algorithm */
     ACLRAND_RNG_PSEUDO_MTGP32 = 103,        /**< MTGP32 algorithm */
@@ -106,35 +108,65 @@ typedef enum
     ACLRAND_RNG_QUASI_SCRAMBLED_SOBOL64 = 204, /**< Scrambled Sobol64 */
 } aclrandRngType_t;
 
+/** Components of the loaded ops-rand API version. */
+typedef enum
+{
+    ACLRAND_MAJOR_VERSION = 0,
+    ACLRAND_MINOR_VERSION = 1,
+    ACLRAND_PATCH_LEVEL = 2
+} aclrandLibraryPropertyType_t;
+
+/**
+ * @brief Query one component of the loaded library's API version.
+ * @param[in] type Component to query.
+ * @param[out] value Writable Host address. Unchanged on failure.
+ * @return ACLRAND_STATUS_SUCCESS, ACLRAND_STATUS_OUT_OF_RANGE for an unknown
+ *         property, or ACLRAND_STATUS_INTERNAL_ERROR for a null output.
+ */
+ACLRAND_API aclrandStatus_t aclrandGetProperty(aclrandLibraryPropertyType_t type, int* value);
+
 /**
  * @brief Get library version
  *
  * Returns the version number of the ops-rand library.
  *
  * @param[out] version Pointer to store version number. The version is encoded as:
- *                     MAJOR * 10000 + MINOR * 100 + PATCH
- *                     e.g., version 1.2.3 is encoded as 10203.
+ *                     MAJOR * 1000 + MINOR * 100 + PATCH
+ *                     e.g., version 1.2.3 is encoded as 1203.
  *
  * @return ACLRAND_STATUS_SUCCESS on success, ACLRAND_STATUS_INTERNAL_ERROR if version is NULL.
  */
-ACLRAND_API aclrandStatus_t aclrandGetVersion(size_t* version);
+ACLRAND_API aclrandStatus_t aclrandGetVersion(int* version);
 
 /**
  * @brief Create random number generator
  *
- * Creates a new random number generator of the specified type.
+ * Creates a generator for device execution. The output slot is written only
+ * on success. Destroy any previous handle before reusing the slot.
  *
  * @param[out] generator Pointer to generator handle to be created.
  * @param[in]  rng_type  Type of RNG algorithm to use (see ::aclrandRngType_t).
  *
- * @return ACLRAND_STATUS_SUCCESS on success, ACLRAND_STATUS_ALLOCATION_FAILED if generator is NULL
- *         or memory allocation fails.
+ * @return ACLRAND_STATUS_SUCCESS on success, ACLRAND_STATUS_NOT_INITIALIZED for a NULL output,
+ *         ACLRAND_STATUS_TYPE_ERROR for an unknown type, or
+ *         ACLRAND_STATUS_ALLOCATION_FAILED on allocation failure.
  *
- * @note Currently only ACLRAND_RNG_PSEUDO_DEFAULT and ACLRAND_RNG_PSEUDO_PHILOX4_32_10
+ * @note ACLRAND_RNG_PSEUDO_DEFAULT, ACLRAND_RNG_PSEUDO_XORWOW and ACLRAND_RNG_PSEUDO_PHILOX4_32_10
  *       are fully supported. Other types return ACLRAND_STATUS_TYPE_ERROR
  *       when calling generate functions.
  */
 ACLRAND_API aclrandStatus_t aclrandCreateGenerator(aclrandGenerator_t* generator, aclrandRngType_t rng_type);
+
+/**
+ * @brief Create a generator that runs synchronously on the Host CPU.
+ *
+ * The handle needs no ACL context or device. The same RNG types and status
+ * codes as aclrandCreateGenerator apply. Use aclrandDestroyGenerator to release it.
+ *
+ * @param[out] generator Writable Host address receiving the new handle.
+ * @param[in] rng_type Generator type. PSEUDO_DEFAULT selects XORWOW.
+ */
+ACLRAND_API aclrandStatus_t aclrandCreateGeneratorHost(aclrandGenerator_t* generator, aclrandRngType_t rng_type);
 
 /**
  * @brief Set generator seed
@@ -151,13 +183,12 @@ ACLRAND_API aclrandStatus_t aclrandSetGeneratorSeed(aclrandGenerator_t generator
 /**
  * @brief Set generator offset
  *
- * Sets the current position in the random number sequence, in Philox counter
- * units (each counter value yields 4 random numbers). Generation advances this
- * position, so setting it back to a previous value replays that part of the
- * sequence.
+ * Sets the absolute position in the random number sequence. XORWOW and Host
+ * Philox count individual values. Device Philox counts four-value counters.
+ * Reset the offset to replay a sequence from a previous position.
  *
  * @param[in] generator Generator handle.
- * @param[in] offset   Position in the random sequence, in Philox counter units.
+ * @param[in] offset   Position in the random sequence.
  *
  * @return ACLRAND_STATUS_SUCCESS on success, ACLRAND_STATUS_NOT_INITIALIZED if generator is NULL.
  */
@@ -166,7 +197,7 @@ ACLRAND_API aclrandStatus_t aclrandSetGeneratorOffset(aclrandGenerator_t generat
 /**
  * @brief Set generator stream
  *
- * Sets the ACL stream for asynchronous operations.
+ * Sets the ACL stream for device operations. Host generation ignores the stream.
  *
  * @param[in] generator Generator handle.
  * @param[in] stream    ACL runtime stream handle.
@@ -189,14 +220,10 @@ ACLRAND_API aclrandStatus_t aclrandDestroyGenerator(aclrandGenerator_t generator
 /**
  * @brief Generate uniform random numbers
  *
- * Generates uniformly distributed random numbers in the range [0, 1).
- *
- * The generator is a stateful random stream: on success its offset advances past
- * the counter values consumed by this call, so consecutive calls keep consuming
- * the sequence instead of re-emitting it. To reproduce a sequence, set the seed
- * and offset explicitly before generating. The advance can exceed n / 4 counter
- * values because generation is padded per core, so the offset after a call is an
- * implementation detail; do not rely on a specific value.
+ * XORWOW (including PSEUDO_DEFAULT) and Host Philox generate values in (0, 1]
+ * and advance by n values on success. Device Philox generates values in [0, 1)
+ * and advances by the number of counters consumed, including per-core padding.
+ * To reproduce earlier ops-rand default sequences, select Philox explicitly.
  *
  * @param[in]  generator Generator handle.
  * @param[out] output    Output array (host memory) to store random numbers.
@@ -205,7 +232,7 @@ ACLRAND_API aclrandStatus_t aclrandDestroyGenerator(aclrandGenerator_t generator
  * @return ACLRAND_STATUS_SUCCESS on success, ACLRAND_STATUS_TYPE_ERROR if
  *         the RNG type is not supported, or other error codes on failure.
  *
- * @note Currently supports ACLRAND_RNG_PSEUDO_DEFAULT and ACLRAND_RNG_PSEUDO_PHILOX4_32_10.
+ * @note Supports ACLRAND_RNG_PSEUDO_DEFAULT, ACLRAND_RNG_PSEUDO_XORWOW and ACLRAND_RNG_PSEUDO_PHILOX4_32_10.
  */
 ACLRAND_API aclrandStatus_t aclrandGenerateUniform(aclrandGenerator_t generator, float* output, size_t n);
 
