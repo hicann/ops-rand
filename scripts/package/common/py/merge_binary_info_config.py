@@ -90,10 +90,10 @@ def _merge_operator_config(base_op, update_op):
 
 def _merge_binary_list(base_op, update_op):
     """拼接 binaryList，保持 base 在前、update 在后。"""
-    base_bl = base_op.get("binaryList")
-    update_bl = update_op.get("binaryList")
-    base_list = base_bl if isinstance(base_bl, list) else []
-    update_list = update_bl if isinstance(update_bl, list) else []
+    base_list = base_op.get("binaryList", [])
+    update_list = update_op.get("binaryList", [])
+    if not isinstance(base_list, list) or not isinstance(update_list, list):
+        raise ValueError("binaryList must be an array")
     return base_list + update_list
 
 
