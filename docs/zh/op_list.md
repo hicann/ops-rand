@@ -1,6 +1,7 @@
 # 算子列表
 
 > 说明：
+>
 > - **算子目录**：目录名为算子名小写下划线形式，每个目录承载该算子所有交付件，包括代码实现、文档等，目录介绍参见[项目目录](./context/dir_structure.md)。
 > - **算子执行硬件单元**：项目中提到的算子指AI Core算子。
 
@@ -23,6 +24,7 @@
 **支持的数据类型**：FP32、FP16、BF16
 
 **参数**：
+
 - seed：随机种子（uint64_t）
 - offset：偏移量（uint64_t）
 - alg：算法类型（int32_t，当前仅支持1表示Philox算法；其他取值返回 ACL_ERROR_INVALID_PARAM）
@@ -31,9 +33,11 @@
 - dtype：数据类型（aclDataType，ACL_FLOAT(0)=FP32、ACL_FLOAT16(1)=FP16、ACL_BF16(27)=BF16）
 
 **输出**：
+
 - output：填充了随机数的张量，值范围固定为 [0, 1)
 
 **特点**：
+
 - 相同的种子和偏移量会产生相同的随机数序列
 - 适用于需要可复现结果的场景
 - 输出范围固定为 [0, 1)，不支持自定义范围
@@ -58,5 +62,6 @@ ops-rand是[CANN](https://hiascend.com/software/cann)（Compute Architecture for
 ## 快速开始
 
 如需快速体验算子调用，请参考：
+
 - [环境部署](./context/quick_install.md)：搭建基础环境
 - [算子调用](./invocation/quick_op_invocation.md)：编译部署并调用算子

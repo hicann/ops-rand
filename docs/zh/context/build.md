@@ -96,7 +96,7 @@ bash build.sh --pkg --soc=ascend950 -j16 -v
 
 编译成功后，输出目录结构如下：
 
-```
+```text
 build/                           # 编译中间文件目录
 build_out/                       # 编译输出目录
 └── cann-950-ops-rand_*.run      # 安装包（使用--pkg时生成）
@@ -109,6 +109,7 @@ build_out/                       # 编译输出目录
 **原因**：bisheng编译器未安装或未配置到PATH环境变量。
 
 **解决方案**：
+
 ```bash
 # 检查bisheng是否安装
 bisheng --version
@@ -121,6 +122,7 @@ bisheng --version
 **原因**：未配置CANN环境变量。
 
 **解决方案**：
+
 ```bash
 # 配置环境变量
 source /usr/local/Ascend/cann/set_env.sh
@@ -131,6 +133,7 @@ source /usr/local/Ascend/cann/set_env.sh
 **原因**：可能缺少运行依赖或NPU设备未正确配置。
 
 **解决方案**：
+
 ```bash
 # 检查NPU设备
 npu-smi info

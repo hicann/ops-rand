@@ -3,7 +3,8 @@
 > 本章罗列的部分目录是可选的，请以实际交付件为准。尤其**单算子目录**，不同场景下交付件有差异。
 
 项目全量目录层级介绍如下：
-```
+
+```text
 ├── cmake                                               # 项目工程编译目录
 │   └── ...
 ├── common                                              # 项目公共头文件和公共代码
@@ -93,7 +94,7 @@
 
 每个算子目录（如`src/stateless_random_uniform_v2/`）的典型结构如下：
 
-```
+```text
 ${op_name}/                              # 算子名的小写下划线形式
 ├── CMakeLists.txt                       # 算子编译配置文件
 ├── ${op_name}.cpp                       # Kernel入口文件，包含主函数和调度逻辑
@@ -104,6 +105,7 @@ ${op_name}/                              # 算子名的小写下划线形式
 ```
 
 > **说明**：
+>
 > - 测试文件命名规范为 `${op_name}_test.cpp`（例如 `stateless_random_uniform_v2_test.cpp`）
 > - `tests/` 目录下可能没有独立的 `CMakeLists.txt`，测试编译配置通常在算子目录的 `CMakeLists.txt` 中
 > - 不同算子的交付件可能有差异，请以实际目录为准

@@ -1,6 +1,9 @@
 # ops-rand
 
+简体中文 | [English](./README_en.md)
+
 ## 🔥Latest News
+
 - [2026/03] ops-rand仓对外开源
 
 ## 🚀概述
@@ -41,6 +44,7 @@ toolkit 安装包文件名格式如下：
     # 安装命令
     ./Ascend-cann-toolkit_${cann_version}_linux-${arch}.run --install --force --install-path=${install_path}
     ```
+
     - `${cann_version}`：表示 toolkit 安装包版本号，需满足上文的最低版本要求。
     - `${arch}`：表示 CPU 架构，如 `aarch64`、`x86_64`。
     - `${install_path}`：表示指定安装路径，默认安装在 `/usr/local/Ascend` 目录。
@@ -119,7 +123,7 @@ sudo ./cann-950-ops-rand_${package_version}_linux-${arch}.run --upgrade
 ### SoC 支持矩阵
 
 | SoC 型号 | SOC_VERSION | 支持状态 |
-|---------|-------------|---------|
+| --------- | ------------- | --------- |
 | Ascend950 | ascend950dt_9595 | ✅ 默认支持 |
 | Ascend910B | ascend910b3 | ❌ 暂不支持 |
 | Ascend910_93 | ascend910_93 | ❌ 暂不支持 |
@@ -128,8 +132,10 @@ sudo ./cann-950-ops-rand_${package_version}_linux-${arch}.run --upgrade
 | Ascend310B | ascend310b | ❌ 暂不支持 |
 
 ## 🔍目录结构
+
 关键目录如下，详细目录介绍参见[项目目录](./docs/zh/context/dir_structure.md)。
-```
+
+```text
 ├── cmake                          # 项目工程编译目录
 ├── docs                           # 项目文档介绍
 ├── include                        # 头文件目录
@@ -147,6 +153,7 @@ sudo ./cann-950-ops-rand_${package_version}_linux-${arch}.run --upgrade
 ├── install_deps.sh                # 安装依赖包脚本
 └── requirements.txt               # 项目需要的第三方依赖包
 ```
+
 ## 📖学习教程
 
 若您**已完成快速入门**学习，对本项目有了一定认知，并希望**深入了解和体验项目**，请访问如下文档。

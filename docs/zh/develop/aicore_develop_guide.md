@@ -1,6 +1,7 @@
 # AI Core算子开发指南
 
 > 说明：
+>
 > 1. 算子开发过程中涉及的基本概念如Tiling、Kernel、Ascend C接口等，详细介绍请参考[《Ascend C算子开发》](https://hiascend.com/document/redirect/CannCommunityOpdevAscendC)。
 > 2. AI Core算子是使用Ascend C语言开发，运行在AI Core硬件单元的算子。
 
@@ -32,7 +33,7 @@ mkdir -p src/${op_name}/tests
 
 创建完成后，目录结构如下所示：
 
-```
+```text
 ${op_name}/                              # 算子名的小写下划线形式
 ├── CMakeLists.txt                       # 算子编译配置文件
 ├── ${op_name}.cpp                       # Kernel入口文件
@@ -80,6 +81,7 @@ aclError _aclrandStatelessRandomUniformV2(
 ```
 
 > **说明**：
+>
 > - `output` 参数类型为 `void*`，实际数据类型由 `dtype` 参数决定
 > - `dtype` 参数为 ACL 数据类型枚举：`ACL_FLOAT`(0)=FP32、`ACL_FLOAT16`(1)=FP16、`ACL_BF16`(27)=BF16
 > - `stream` 指定 Kernel 执行的 ACL 流，传 `nullptr` 使用默认流；接口内部会等待 Kernel 完成并拷回 Host
@@ -158,7 +160,7 @@ tilingData->counter[1] = static_cast<uint32_t>(offset >> 32);
 
 ops-rand项目的Kernel实现主要包含以下文件：
 
-```
+```text
 src/${op_name}/
 ├── ${op_name}.cpp           # Kernel入口文件 + API实现
 └── arch35/

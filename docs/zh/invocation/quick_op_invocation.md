@@ -23,6 +23,7 @@
     # 编译所有算子并生成安装包
     bash build.sh --pkg --soc=ascend950
     ```
+
     - --pkg：生成安装包（RUN文件）。
     - --soc：目标SoC版本，当前支持`ascend950`（Ascend 950PR/950DT产品）。
 
@@ -100,7 +101,7 @@
 
 若您的编译环境可以访问网络，编译脚本会自动联网下载第三方软件。否则，请参考[未联网编译](#未联网编译)手动下载第三方软件。
 
-2. **安装ops-rand包**
+1. **安装ops-rand包**
 
     ```bash
     # 安装命令
@@ -114,13 +115,13 @@
 
     ops-rand安装在`${install_path}/cann`路径中。
 
-3. **配置环境变量**
+2. **配置环境变量**
 
     ```bash
     source ${install_path}/cann/set_env.bash
     ```
 
-4. **（可选）卸载ops-rand包**
+3. **（可选）卸载ops-rand包**
 
     ```bash
     # 卸载命令
@@ -143,7 +144,7 @@ bash build.sh --ops=stateless_random_uniform_v2 --run
 
 执行测试后会打印执行结果，以stateless_random_uniform_v2算子为例，结果如下：
 
-```
+```text
 100% tests passed, 0 tests failed
 ```
 
